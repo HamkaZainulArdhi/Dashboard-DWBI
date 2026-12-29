@@ -20,14 +20,45 @@ import streamlit as st
 DASHBOARD_DIR = Path(__file__).resolve().parent.parent
 KALENDER_XLSX = DASHBOARD_DIR / "data" / "kalender_indonesia_2024_2026.xlsx"
 
+def _setting(key: str, default: str = "") -> str:
+    """Baca konfigurasi dari env (lokal) atau st.secrets (Streamlit Cloud/HF Spaces)."""
+    val = os.environ.get(key)
+    if val is None or val == "":
+        try:
+            if key in st.secrets:
+                val = str(st.secrets[key])
+        except Exception:
+            val = None
+    return default if val is None else str(val)
+
+
+def _ssl_kwargs() -> dict:
+    """Parameter TLS untuk MySQL terkelola (mis. TiDB Cloud, wajib TLS)."""
+    enabled = _setting("SLAMET_DB_SSL", "0").strip().lower() in ("1", "true", "yes", "on")
+    if not enabled:
+        return {}
+    kwargs: dict = {"ssl_disabled": False, "ssl_verify_cert": True,
+                    "ssl_verify_identity": True}
+    ca = _setting("SLAMET_DB_SSL_CA", "").strip()
+    if not ca:
+        try:
+            import certifi
+            ca = certifi.where()
+        except Exception:
+            ca = ""
+    if ca:
+        kwargs["ssl_ca"] = ca
+    return kwargs
+
+
 DB_CONFIG = {
-    "host": os.environ.get("SLAMET_DB_HOST", "localhost"),
-    "user": os.environ.get("SLAMET_DB_USER", "root"),
-    "password": os.environ.get("SLAMET_DB_PASSWORD", ""),
-    "port": int(os.environ.get("SLAMET_DB_PORT", "3306")),
-    "database": os.environ.get("SLAMET_DB_NAME", "pendakian_gn_slamet"),
+    "host": _setting("SLAMET_DB_HOST", "localhost"),
+    "user": _setting("SLAMET_DB_USER", "root"),
+    "password": _setting("SLAMET_DB_PASSWORD", ""),
+    "port": int(_setting("SLAMET_DB_PORT", "3306")),
+    "database": _setting("SLAMET_DB_NAME", "pendakian_gn_slamet"),
 }
-MODEL_DB = os.environ.get("SLAMET_MODEL_DB", "pendakian_gn_slamet_model")
+MODEL_DB = _setting("SLAMET_MODEL_DB", "pendakian_gn_slamet_model")
 CACHE_TTL = 300
 
 BULAN_PANJANG = ["Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -46,10 +77,12 @@ def _connect(database: str | None = None):
     import mysql.connector
 
     cfg = dict(DB_CONFIG)
+    cfg.update(_ssl_kwargs())
     if database:
         cfg["database"] = database
+    timeout = int(_setting("SLAMET_DB_TIMEOUT", "5") or "5")
     try:
-        return mysql.connector.connect(connection_timeout=5, **cfg)
+        return mysql.connector.connect(connection_timeout=timeout, **cfg)
     except mysql.connector.Error as exc:
         raise DatabaseUnavailable(
             f"Tidak dapat terhubung ke MySQL {cfg['host']}:{cfg['port']} "
