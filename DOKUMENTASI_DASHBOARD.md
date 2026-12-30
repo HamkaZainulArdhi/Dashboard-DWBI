@@ -57,14 +57,21 @@ Jalur.
 | Pertumbuhan pendapatan | **+2,33%** | +2,0% | Tercapai |
 | Collection rate | **99,05%** | ≥98,0% | Tercapai |
 | Ketepatan waktu turun | **85,53%** | ≥90,0% | Belum |
-| Rombongan molor | **14,47%** | ≤10,0% | Belum |
-| Porsi pemula | **23,82%** | ≥25,0% | Belum |
+| Pendaki kembali ke jalur | **15,59%** | ≥10,0% | Tercapai |
 
-Dengan filter default 2024–2025, collection rate menjadi 99,01%, ketepatan waktu
-85,46%, molor 14,54%, dan pemula 23,91%. Pertumbuhan selalu membandingkan tahun
-terakhir yang dipilih dengan tahun sebelumnya; jika tahun sebelumnya tidak tersedia
-(misalnya hanya 2024), status pertumbuhan ditampilkan "Tidak tersedia". Angka target
-dapat diubah di konstanta `KPI_TARGET` pada `views/ringkasan.py`.
+Dengan filter default 2024–2025, collection rate menjadi 99,01% dan ketepatan waktu
+85,46%. Rombongan molor tidak lagi menjadi kartu tersendiri karena merupakan komplemen
+ketepatan waktu (molor = 100% − tepat waktu); angkanya ditampilkan pada keterangan
+kartu ketepatan waktu (molor 14,54% untuk filter default, 14,47% untuk 2025, batas
+≤10%). Porsi pemula tidak lagi menjadi KPI bertarget dan tetap tampil sebagai
+statistik profil pendaki.
+
+Pertumbuhan selalu membandingkan tahun terakhir yang dipilih dengan tahun sebelumnya;
+jika tahun sebelumnya tidak tersedia (misalnya hanya 2024), status pertumbuhan
+ditampilkan "Tidak tersedia". **Pendaki kembali ke jalur** adalah porsi pendaki unik
+yang mendaki lebih dari satu kali dalam tahun terakhir yang dipilih (2024: 15,32%;
+2025: 15,59%; dihitung pada cakupan filter). Angka target dapat diubah di konstanta
+`KPI_TARGET` pada `views/ringkasan.py`.
 
 Grafik dan info pendukung:
 

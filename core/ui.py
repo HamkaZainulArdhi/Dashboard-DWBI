@@ -55,6 +55,8 @@ def kpi_band(items: list[dict], cols: int | None = None, title: str = "", sub: s
         badge = html.escape(str(it.get("badge", "—")))
         target = html.escape(str(it.get("target", "")))
         capaian = html.escape(str(it.get("capaian", "—")))
+        note = it.get("note")
+        note_html = f'<span class="kpi-note">{html.escape(str(note))}</span>' if note else ""
         try:
             progress = max(0.0, min(100.0, float(it.get("progress", 0.0))))
         except (TypeError, ValueError):
@@ -65,6 +67,7 @@ def kpi_band(items: list[dict], cols: int | None = None, title: str = "", sub: s
             f'<div class="kpi-value-row"><span class="kpi-value">{value}</span>'
             f'<span class="kpi-badge">{badge}</span></div>'
             f'<div class="kpi-meta"><span>{target}</span><span>Capaian {capaian}</span></div>'
+            f'{note_html}'
             f'<div class="kpi-track"><span style="width:{progress:.0f}%"></span></div>'
             '</div>'
         )

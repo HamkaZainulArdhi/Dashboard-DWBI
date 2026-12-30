@@ -13,14 +13,14 @@ from core.loader import load_activities, load_joined, safe_div
 
 TAHUN_ORDER = [2024, 2025]
 
-# Target tahunan KPI utama (persen). Pertumbuhan dan KPI lain dihitung dari data terfilter.
+# Target tahunan KPI utama (persen). Pertumbuhan, pendaki kembali, dan KPI lain
+# dihitung dari data terfilter. Batas molor = komplemen target ketepatan waktu (100 - ontime).
 KPI_TARGET = {
     "growth_trips": 1.5,
     "growth_revenue": 2.0,
     "collection": 98.0,
     "ontime": 90.0,
-    "late": 10.0,
-    "pemula": 25.0,
+    "repeat": 10.0,
 }
 
 
@@ -31,11 +31,12 @@ def _pct_change(cur, prev) -> float | None:
 
 
 def _kpi_item(label: str, actual, target: float, mode: str, target_text: str,
-              signed: bool = False) -> dict:
+              signed: bool = False, note: str | None = None) -> dict:
     if actual is None or pd.isna(actual):
         return {
             "label": label, "value": "—", "target": target_text, "status": "na",
             "badge": "Tidak tersedia", "capaian": "—", "progress": 0.0,
+            "note": note,
         }
     actual = float(actual)
     if mode == "max":
@@ -54,6 +55,7 @@ def _kpi_item(label: str, actual, target: float, mode: str, target_text: str,
         "badge": "Tercapai" if achieved else "Belum",
         "capaian": f"{max(0.0, raw):.0f}%",
         "progress": max(0.0, min(100.0, raw)),
+        "note": note,
     }
 
 
@@ -241,14 +243,24 @@ def render() -> None:
     if len(cur_year) and len(prev_year):
         growth_trips = _pct_change(len(cur_year), len(prev_year))
         growth_rev = _pct_change(cur_year["total_bayar"].sum(), prev_year["total_bayar"].sum())
-        kpi_sub = (f"Target tahunan · pertumbuhan {tahun_acuan} vs {tahun_sebelum} pada cakupan filter · "
-                   "KPI lain dihitung dari data terfilter.")
+        kpi_sub = (f"Target tahunan · pertumbuhan {tahun_acuan} vs {tahun_sebelum} dan pendaki "
+                   f"kembali {tahun_acuan} pada cakupan filter · KPI lain dihitung dari data terfilter.")
     else:
         growth_trips = growth_rev = None
-        kpi_sub = ("Target tahunan · pertumbuhan belum dapat dihitung untuk tahun terpilih · "
-                   "KPI lain dihitung dari data terfilter.")
+        kpi_sub = (f"Target tahunan · pertumbuhan belum dapat dihitung untuk tahun terpilih · "
+                   f"pendaki kembali {tahun_acuan} dan KPI lain dihitung dari data terfilter.")
+
+    # Pendaki kembali ke jalur: pendaki unik yang mendaki >1 kali dalam tahun acuan.
+    j_acuan = j[j["tahun"] == tahun_acuan]
+    repeat_pct = None
+    if len(j_acuan):
+        per_pendaki = j_acuan.groupby("pendaki_key").size()
+        repeat_pct = safe_div(int((per_pendaki > 1).sum()), len(per_pendaki)) * 100
 
     tgt = KPI_TARGET
+    late_limit = 100.0 - tgt["ontime"]
+    molor_note = (f"Molor {fmt_pct(late_pct, 2)} (batas ≤{fmt_pct(late_limit, 1)})"
+                  if late_pct is not None else None)
     ui.kpi_band([
         _kpi_item("Pertumbuhan jumlah rombongan", growth_trips, tgt["growth_trips"], "min",
                   f"Target +{fmt_pct(tgt['growth_trips'], 1)}", signed=True),
@@ -257,12 +269,10 @@ def render() -> None:
         _kpi_item("Collection rate", collection_pct, tgt["collection"], "min",
                   f"Target ≥{fmt_pct(tgt['collection'], 1)}"),
         _kpi_item("Ketepatan waktu turun", ontime_pct, tgt["ontime"], "min",
-                  f"Target ≥{fmt_pct(tgt['ontime'], 1)}"),
-        _kpi_item("Rombongan molor", late_pct, tgt["late"], "max",
-                  f"Target ≤{fmt_pct(tgt['late'], 1)}"),
-        _kpi_item("Porsi pemula", pemula_pct if len(j) else None, tgt["pemula"], "min",
-                  f"Target ≥{fmt_pct(tgt['pemula'], 1)}"),
-    ], cols=6, title="KPI utama vs target", sub=kpi_sub)
+                  f"Target ≥{fmt_pct(tgt['ontime'], 1)}", note=molor_note),
+        _kpi_item("Pendaki kembali ke jalur", repeat_pct, tgt["repeat"], "min",
+                  f"Target ≥{fmt_pct(tgt['repeat'], 1)}"),
+    ], cols=5, title="KPI utama vs target", sub=kpi_sub)
 
     # ---- baris 1: tren + pemula per jalur ----
     c1, c2 = st.columns([1.45, 1], gap="small")

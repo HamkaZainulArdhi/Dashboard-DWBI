@@ -427,6 +427,13 @@ html, body { background: #F5F6F8; }
   font-size: 0.62rem;
   line-height: 1.4;
 }
+.kpi-note {
+  display: block;
+  margin: -0.3rem 0 0.5rem 0;
+  color: #475467;
+  font-size: 0.67rem;
+  line-height: 1.4;
+}
 .kpi-track {
   height: 4px;
   margin-top: auto;
