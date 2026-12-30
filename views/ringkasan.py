@@ -89,47 +89,6 @@ def _monthly_fig(monthly: pd.DataFrame) -> go.Figure:
     return fig
 
 
-def _pemula_jalur_fig(j: pd.DataFrame) -> go.Figure:
-    g = (j.groupby(["nama_jalur", "pengalaman_mendaki"], observed=True)
-         .size().unstack(fill_value=0))
-    for col in ("Pernah", "Belum"):
-        if col not in g.columns:
-            g[col] = 0
-    order = [x for x in theme.JALUR_ORDER if x in g.index]
-    g = g.reindex(order)
-    totals = g.sum(axis=1)
-    pct = g.div(totals.where(totals > 0), axis=0) * 100
-
-    y = list(reversed(order)) if order else []
-    fig = go.Figure()
-    for col, nm in (("Pernah", "Berpengalaman"), ("Belum", "Pemula")):
-        vals = pct.loc[y, col] if y else pd.Series(dtype=float)
-        counts = g.loc[y, col] if y else pd.Series(dtype=float)
-        text = [fmt_pct(v, 1) if v >= 9 else "" for v in vals]
-        custom = [[fmt_int(c), fmt_int(t)] for c, t in zip(counts, totals.loc[y])]
-        fig.add_bar(
-            y=y, x=vals, orientation="h", name=nm, width=0.56,
-            marker=dict(color=theme.PENGALAMAN_COLORS[col]),
-            text=text, textposition="inside", insidetextanchor="middle",
-            textfont=dict(color="#FFFFFF", size=10.5, family="Inter, sans-serif"),
-            customdata=custom,
-            hovertemplate=("" if not y else
-                           nm + ": <b>%{x:.1f}%</b><br>%{customdata[0]} dari "
-                           "%{customdata[1]} keikutsertaan<extra></extra>"),
-        )
-    charts.style_fig(fig, height=305, legend=True, x_show=False, y_grid=False,
-                     left=2, right=6, top=32)
-    fig.update_layout(barmode="stack")
-    fig.update_xaxes(range=[0, 100], fixedrange=True)
-    fig.update_yaxes(
-        tickmode="array",
-        tickvals=y,
-        ticktext=[f"{nm}  ·  {fmt_int(totals.loc[nm])}" for nm in y],
-        tickfont=dict(size=11.2, color=theme.INK_SOFT),
-    )
-    return fig
-
-
 def _umur_fig(j: pd.DataFrame) -> go.Figure:
     counts = j["kelompok_umur"].astype(str).value_counts().reindex(theme.UMUR_ORDER, fill_value=0)
     total = counts.sum()
@@ -212,19 +171,9 @@ def render() -> None:
     unique_hikers = int(j["pendaki_key"].nunique())
     revenue = float(a["total_bayar"].sum())
     avg_group = float(a["jumlah_anggota"].mean())
-    pemula_pct = safe_div((j["pengalaman_mendaki"] == "Belum").sum(), len(j)) * 100
     per_hiker = safe_div(members, unique_hikers)
 
-    ui.stat_band([
-        {"label": "Rombongan pendakian", "value": fmt_int(trips), "note": "baris aktivitas terfilter"},
-        {"label": "Total pendapatan", "value": fmt_rp_short(revenue), "note": "akumulasi total_bayar"},
-        {"label": "Keikutsertaan pendaki", "value": fmt_int(len(j)), "note": "pendaki dalam pendakian"},
-        {"label": "Pendaki unik", "value": fmt_int(unique_hikers), "note": f"{per_hiker:.2f}× per orang".replace(".", ",")},
-        {"label": "Rata-rata rombongan", "value": f"{avg_group:.1f}".replace(".", ","), "note": "orang per pendakian"},
-        {"label": "Pemula", "value": fmt_pct(pemula_pct, 1), "note": "pengalaman mendaki: Belum"},
-    ], cols=6)
-
-    # ---- KPI utama vs target ----
+    # ---- KPI utama vs target (paling atas) ----
     pay = a.groupby("status_pembayaran")["total_bayar"].sum()
     collection_pct = safe_div(float(pay.get("Lunas", 0.0)), revenue) * 100 if revenue else None
     act = a[a["punya_tanggal_aktual"]]
@@ -274,21 +223,20 @@ def render() -> None:
                   f"Target ≥{fmt_pct(tgt['repeat'], 1)}"),
     ], cols=5, title="KPI utama vs target", sub=kpi_sub)
 
-    # ---- baris 1: tren + pemula per jalur ----
-    c1, c2 = st.columns([1.45, 1], gap="small")
-    with c1:
-        with st.container(border=True):
-            ui.chart_head("Tren pendakian bulanan",
-                          "Jumlah rombongan yang berangkat per bulan sepanjang periode terpilih.")
-            charts.render(_monthly_fig(_monthly_series(a)))
-    with c2:
-        with st.container(border=True):
-            ui.chart_head("Pemula di setiap jalur",
-                          "Porsi pendaki berpengalaman dan pemula per jalur.")
-            if len(j):
-                charts.render(_pemula_jalur_fig(j))
-            else:
-                ui.card_empty("Tidak ada data pendaki untuk filter ini.")
+    # ---- ringkasan data ----
+    ui.stat_band([
+        {"label": "Rombongan pendakian", "value": fmt_int(trips), "note": "baris aktivitas terfilter"},
+        {"label": "Total pendapatan", "value": fmt_rp_short(revenue), "note": "akumulasi total_bayar"},
+        {"label": "Keikutsertaan pendaki", "value": fmt_int(len(j)), "note": "pendaki dalam pendakian"},
+        {"label": "Pendaki unik", "value": fmt_int(unique_hikers), "note": f"{per_hiker:.2f}× per orang".replace(".", ",")},
+        {"label": "Rata-rata rombongan", "value": f"{avg_group:.1f}".replace(".", ","), "note": "orang per pendakian"},
+    ], cols=5)
+
+    # ---- baris 1: tren bulanan ----
+    with st.container(border=True):
+        ui.chart_head("Tren pendakian bulanan",
+                      "Jumlah rombongan yang berangkat per bulan sepanjang periode terpilih.")
+        charts.render(_monthly_fig(_monthly_series(a)))
 
     # ---- baris 2: umur + tujuan ----
     c1, c2 = st.columns([1, 1], gap="small")
@@ -311,8 +259,6 @@ def render() -> None:
         n=("pendakian_key", "size"), rev=("total_bayar", "sum")
     ).sort_values("n", ascending=False)
     top_name = top.index[0]
-    pem = (j.groupby("nama_jalur", observed=True)["pengalaman_mendaki"]
-           .apply(lambda s: (s == "Belum").mean() * 100))
     monthly = a.groupby("bulan_awal").size()
     peak = monthly.idxmax()
     tariff_values = a["jumlah_bayar_per_orang"].dropna().unique()
@@ -320,8 +266,6 @@ def render() -> None:
     lines = [
         f"<b>{top_name}</b> menyerap {fmt_pct(top.loc[top_name, 'n'] / trips * 100)} rombongan "
         f"dan {fmt_pct(safe_div(top.loc[top_name, 'rev'], revenue) * 100)} pendapatan.",
-        f"Porsi pemula tertinggi di <b>{pem.idxmax()}</b> ({fmt_pct(pem.max())}), "
-        f"terendah di <b>{pem.idxmin()}</b> ({fmt_pct(pem.min())}).",
         f"Puncak kepadatan terjadi pada <b>{theme.BULAN_PANJANG[peak.month - 1]} {peak.year}</b> "
         f"dengan {fmt_int(monthly.max())} rombongan.",
     ]

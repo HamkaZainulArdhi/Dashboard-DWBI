@@ -38,16 +38,18 @@ Dashboard memiliki empat menu di sidebar: **Ringkasan**, **KPI Pendakian**,
 ### 2.1 Ringkasan
 
 Menampilkan gambaran utama seluruh periode **2024–2025** dengan filter Tahun dan
-Jalur.
+Jalur. Kartu **KPI utama vs target** tampil paling atas, diikuti ringkasan data
+(stat band), grafik, dan insight.
 
-| KPI | Nilai | Arti |
+Ringkasan data:
+
+| Statistik | Nilai | Arti |
 |---|---:|---|
 | Rombongan pendakian | **57.167** | Jumlah rombongan yang berangkat |
 | Total pendapatan | **Rp 4,01 M** | Akumulasi tagihan seluruh rombongan |
 | Keikutsertaan pendaki | **114.594** | Jumlah pendaki dalam seluruh rombongan |
 | Pendaki unik | **84.045** | Orang berbeda yang pernah mendaki (1,36× per orang) |
 | Rata-rata rombongan | **2,0 orang** | Anggota per pendakian |
-| Pemula | **23,9%** | Porsi keikutsertaan dengan pengalaman mendaki "Belum" |
 
 **KPI utama vs target** (target tahunan, dihitung dari data terfilter):
 
@@ -63,8 +65,8 @@ Dengan filter default 2024–2025, collection rate menjadi 99,01% dan ketepatan 
 85,46%. Rombongan molor tidak lagi menjadi kartu tersendiri karena merupakan komplemen
 ketepatan waktu (molor = 100% − tepat waktu); angkanya ditampilkan pada keterangan
 kartu ketepatan waktu (molor 14,54% untuk filter default, 14,47% untuk 2025, batas
-≤10%). Porsi pemula tidak lagi menjadi KPI bertarget dan tetap tampil sebagai
-statistik profil pendaki.
+≤10%). Porsi pemula sudah dihapus dari halaman Ringkasan, baik dari KPI maupun
+statistik profil; metrik pengalaman mendaki masih tersedia di menu **KPI Pendaki**.
 
 Pertumbuhan selalu membandingkan tahun terakhir yang dipilih dengan tahun sebelumnya;
 jika tahun sebelumnya tidak tersedia (misalnya hanya 2024), status pertumbuhan
@@ -78,14 +80,12 @@ Grafik dan info pendukung:
 - **Tren pendakian bulanan**: naik-turun sepanjang tahun. Puncak kepadatan
   terjadi pada **Juli 2025** (3.133 rombongan); titik terendah **Januari 2024**
   (1.561 rombongan).
-- **Pemula di setiap jalur**: membandingkan porsi pendaki berpengalaman dan
-  pemula di keempat jalur.
 - **Kelompok umur pendaki**: kelompok **20–29 tahun** paling dominan
   (**64.434 keikutsertaan; 56,2%**).
 - **Tujuan pendakian**: wisata **25.084** (43,9%), olahraga **24.025** (42,0%),
   penelitian **8.058** (14,1%).
-- **Insight otomatis**: menyoroti jalur teramai, porsi pemula, puncak kepadatan,
-  dan tarif seragam Rp 35.000 per pendaki.
+- **Insight otomatis**: menyoroti jalur teramai, puncak kepadatan, dan tarif
+  seragam Rp 35.000 per pendaki.
 
 ### 2.2 KPI Pendakian
 
