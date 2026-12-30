@@ -13,6 +13,49 @@ from core.loader import load_activities, load_joined, safe_div
 
 TAHUN_ORDER = [2024, 2025]
 
+# Target tahunan KPI utama (persen). Pertumbuhan dan KPI lain dihitung dari data terfilter.
+KPI_TARGET = {
+    "growth_trips": 1.5,
+    "growth_revenue": 2.0,
+    "collection": 98.0,
+    "ontime": 90.0,
+    "late": 10.0,
+    "pemula": 25.0,
+}
+
+
+def _pct_change(cur, prev) -> float | None:
+    if cur is None or prev is None or pd.isna(cur) or pd.isna(prev) or float(prev) == 0:
+        return None
+    return (float(cur) / float(prev) - 1) * 100
+
+
+def _kpi_item(label: str, actual, target: float, mode: str, target_text: str,
+              signed: bool = False) -> dict:
+    if actual is None or pd.isna(actual):
+        return {
+            "label": label, "value": "—", "target": target_text, "status": "na",
+            "badge": "Tidak tersedia", "capaian": "—", "progress": 0.0,
+        }
+    actual = float(actual)
+    if mode == "max":
+        achieved = actual <= target
+        raw = (target / actual * 100) if actual > 0 else 100.0
+    else:
+        achieved = actual >= target
+        raw = (actual / target * 100) if target else 0.0
+    value = f"{actual:+.2f}%" if signed else f"{actual:.2f}%"
+    value = value.replace(".", ",")
+    return {
+        "label": label,
+        "value": value,
+        "target": target_text,
+        "status": "ok" if achieved else "warn",
+        "badge": "Tercapai" if achieved else "Belum",
+        "capaian": f"{max(0.0, raw):.0f}%",
+        "progress": max(0.0, min(100.0, raw)),
+    }
+
 
 def _monthly_series(a: pd.DataFrame) -> pd.DataFrame:
     s = a.groupby("bulan_awal").size()
@@ -178,6 +221,48 @@ def render() -> None:
         {"label": "Rata-rata rombongan", "value": f"{avg_group:.1f}".replace(".", ","), "note": "orang per pendakian"},
         {"label": "Pemula", "value": fmt_pct(pemula_pct, 1), "note": "pengalaman mendaki: Belum"},
     ], cols=6)
+
+    # ---- KPI utama vs target ----
+    pay = a.groupby("status_pembayaran")["total_bayar"].sum()
+    collection_pct = safe_div(float(pay.get("Lunas", 0.0)), revenue) * 100 if revenue else None
+    act = a[a["punya_tanggal_aktual"]]
+    if len(act):
+        ontime_pct = safe_div(int((act["selisih_hari"] <= 0).sum()), len(act)) * 100
+        late_pct = safe_div(int(act["is_molor"].sum()), len(act)) * 100
+    else:
+        ontime_pct = late_pct = None
+
+    tahun_pilihan = sorted({int(t) for t in tahun})
+    tahun_acuan = max(tahun_pilihan) if tahun_pilihan else max(TAHUN_ORDER)
+    tahun_sebelum = tahun_acuan - 1
+    scope = a_all[a_all["nama_jalur"].isin(jalur)]
+    cur_year = scope[scope["tahun"] == tahun_acuan]
+    prev_year = scope[scope["tahun"] == tahun_sebelum]
+    if len(cur_year) and len(prev_year):
+        growth_trips = _pct_change(len(cur_year), len(prev_year))
+        growth_rev = _pct_change(cur_year["total_bayar"].sum(), prev_year["total_bayar"].sum())
+        kpi_sub = (f"Target tahunan · pertumbuhan {tahun_acuan} vs {tahun_sebelum} pada cakupan filter · "
+                   "KPI lain dihitung dari data terfilter.")
+    else:
+        growth_trips = growth_rev = None
+        kpi_sub = ("Target tahunan · pertumbuhan belum dapat dihitung untuk tahun terpilih · "
+                   "KPI lain dihitung dari data terfilter.")
+
+    tgt = KPI_TARGET
+    ui.kpi_band([
+        _kpi_item("Pertumbuhan jumlah rombongan", growth_trips, tgt["growth_trips"], "min",
+                  f"Target +{fmt_pct(tgt['growth_trips'], 1)}", signed=True),
+        _kpi_item("Pertumbuhan pendapatan", growth_rev, tgt["growth_revenue"], "min",
+                  f"Target +{fmt_pct(tgt['growth_revenue'], 1)}", signed=True),
+        _kpi_item("Collection rate", collection_pct, tgt["collection"], "min",
+                  f"Target ≥{fmt_pct(tgt['collection'], 1)}"),
+        _kpi_item("Ketepatan waktu turun", ontime_pct, tgt["ontime"], "min",
+                  f"Target ≥{fmt_pct(tgt['ontime'], 1)}"),
+        _kpi_item("Rombongan molor", late_pct, tgt["late"], "max",
+                  f"Target ≤{fmt_pct(tgt['late'], 1)}"),
+        _kpi_item("Porsi pemula", pemula_pct if len(j) else None, tgt["pemula"], "min",
+                  f"Target ≥{fmt_pct(tgt['pemula'], 1)}"),
+    ], cols=6, title="KPI utama vs target", sub=kpi_sub)
 
     # ---- baris 1: tren + pemula per jalur ----
     c1, c2 = st.columns([1.45, 1], gap="small")

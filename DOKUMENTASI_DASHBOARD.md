@@ -49,6 +49,23 @@ Jalur.
 | Rata-rata rombongan | **2,0 orang** | Anggota per pendakian |
 | Pemula | **23,9%** | Porsi keikutsertaan dengan pengalaman mendaki "Belum" |
 
+**KPI utama vs target** (target tahunan, dihitung dari data terfilter):
+
+| KPI | Realisasi 2025 | Target | Status |
+|---|---:|---:|---|
+| Pertumbuhan jumlah rombongan | **+1,90%** | +1,5% | Tercapai |
+| Pertumbuhan pendapatan | **+2,33%** | +2,0% | Tercapai |
+| Collection rate | **99,05%** | ≥98,0% | Tercapai |
+| Ketepatan waktu turun | **85,53%** | ≥90,0% | Belum |
+| Rombongan molor | **14,47%** | ≤10,0% | Belum |
+| Porsi pemula | **23,82%** | ≥25,0% | Belum |
+
+Dengan filter default 2024–2025, collection rate menjadi 99,01%, ketepatan waktu
+85,46%, molor 14,54%, dan pemula 23,91%. Pertumbuhan selalu membandingkan tahun
+terakhir yang dipilih dengan tahun sebelumnya; jika tahun sebelumnya tidak tersedia
+(misalnya hanya 2024), status pertumbuhan ditampilkan "Tidak tersedia". Angka target
+dapat diubah di konstanta `KPI_TARGET` pada `views/ringkasan.py`.
+
 Grafik dan info pendukung:
 
 - **Tren pendakian bulanan**: naik-turun sepanjang tahun. Puncak kepadatan
